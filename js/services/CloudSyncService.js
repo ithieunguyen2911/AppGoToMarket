@@ -72,6 +72,14 @@
       }
     }
 
+    async getAuthConfig() {
+      try {
+        return await this._request('/api/auth/config');
+      } catch {
+        return { googleClientId: null };
+      }
+    }
+
     async register({ account, displayName, password }) {
       const data = await this._request('/api/auth/register', {
         method: 'POST',

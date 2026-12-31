@@ -191,13 +191,39 @@
 
     async _bootstrapCloudSession() {
       if (!navigator.onLine) return;
+
+      // Hiển thị lỗi Google Sign-In (nếu có) khi redirect quay lại từ callback
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const authError = params.get('auth_error');
+        if (authError) {
+          this.ui.showToast(authError, 'error');
+          params.delete('auth_error');
+          const nextSearch = params.toString();
+          window.history.replaceState({}, '', window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + window.location.hash);
+        }
+      } catch {
+        // Ignore
+      }
+
+      // Lưu token lời mời vào cookie ngắn hạn để không bị mất sau khi Google redirect
       if (this.pendingInviteToken) {
+        document.cookie = `agtm_pending_invite=${encodeURIComponent(this.pendingInviteToken)}; Path=/; Max-Age=600; SameSite=Lax; Secure`;
         try {
           this.invitePreview = await this.cloud.previewInvite(this.pendingInviteToken);
         } catch {
           this.invitePreview = null;
         }
       }
+
+      // Nạp Google Client ID từ backend (không hardcode, dễ bật/tắt)
+      this.cloud.getAuthConfig()
+        .then((cfg) => {
+          if (cfg?.googleClientId) {
+            this.authSheet.setGoogleClientId(cfg.googleClientId);
+          }
+        })
+        .catch(() => {});
 
       const me = await this.cloud.getMe();
       if (!me) {

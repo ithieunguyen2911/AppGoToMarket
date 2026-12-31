@@ -30,7 +30,7 @@
 
 ## 2. Tính năng nổi bật
 
-- **Đồng bộ đa thiết bị & Offline-First:** Đăng nhập bằng tài khoản (Email/tên đăng nhập + Mật khẩu, Safari iPhone hỗ trợ lưu Face ID) để đồng bộ mọi lịch sử đã mua giữa nhiều máy. Khi vào siêu thị mất mạng, thao tác lưu trong **Outbox Queue** và tự đẩy lên Cloud khi có mạng.
+- **Đồng bộ đa thiết bị & Offline-First:** Hỗ trợ **Đăng nhập 1 chạm bằng Google Account** (`ux_mode: "redirect"` tương thích Safari iPhone PWA, xác thực chữ ký RS256 bằng Google JWKS — không cần Client Secret) hoặc Email/tên đăng nhập + Mật khẩu. Khi vào siêu thị mất mạng, thao tác lưu trong **Outbox Queue** và tự đẩy lên Cloud khi có mạng.
 - **Realtime WebSocket (<1 giây):** Khi 2 người cùng đi chợ chung 1 kế hoạch, tick Đã mua hoặc sửa giá ở máy A sẽ nhảy ngay trên máy B kèm nhãn người mua (`Mẹ mua · 09:15`) và số người đang xem.
 - **Kế hoạch riêng & Kế hoạch chia sẻ chung (RBAC):**
   - **Kế hoạch của tôi (Private):** Chỉ chủ sở hữu xem/sửa.

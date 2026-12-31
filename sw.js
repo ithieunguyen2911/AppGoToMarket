@@ -7,7 +7,7 @@
  * - Bỏ qua cache (network-only) cho link Google Sheets CSV để dữ liệu đồng bộ luôn mới nhất.
  */
 
-const CACHE_NAME = 'tet-2027-pwa-v6';
+const CACHE_NAME = 'tet-2027-pwa-v7';
 
 const PRECACHE_ASSETS = [
   './',
@@ -78,10 +78,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Luôn bỏ qua cache đối với API Cloud, WebSocket và Google Sheets CSV
+  // Luôn bỏ qua cache đối với API Cloud, WebSocket, Google Identity Services và Google Sheets CSV
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/ws/') ||
+    url.hostname.toLowerCase().includes('accounts.google.com') ||
     isLiveSheetRequest(url)
   ) {
     event.respondWith(fetch(request, { cache: 'no-store' }));

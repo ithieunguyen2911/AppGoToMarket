@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
+  google_sub TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -73,3 +74,4 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE INDEX IF NOT EXISTS idx_items_plan_updated ON items(plan_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_plan_members_user ON plan_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_plan_invites_plan ON plan_invites(plan_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub);

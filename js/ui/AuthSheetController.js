@@ -25,6 +25,10 @@
       // Guest views
       this.guestWrap = document.getElementById('auth-guest-wrap');
       this.inviteBanner = document.getElementById('auth-invite-banner');
+      this.googleSection = document.getElementById('google-signin-section');
+      this.googleBtnSlot = document.getElementById('google-signin-btn-slot');
+      this.googleClientId = null;
+      this.googleInitialized = false;
       this.modeBtns = document.querySelectorAll('[data-auth-mode]');
       this.authForm = document.getElementById('auth-form');
       this.nameWrap = document.getElementById('auth-display-name-wrap');
@@ -260,11 +264,62 @@
       }
     }
 
+    /**
+     * Cấu hình và hiển thị nút "Tiếp tục với Google" (GIS ux_mode: redirect).
+     * Chạy mượt trên iPhone 13 PWA standalone, không bị Safari chặn popup.
+     * @param {string|null} clientId
+     */
+    setGoogleClientId(clientId) {
+      this.googleClientId = clientId || null;
+      if (!this.googleClientId || !this.googleSection) {
+        this.googleSection?.classList.add('is-hidden');
+        return;
+      }
+      this.googleSection.classList.remove('is-hidden');
+      this._renderGoogleButtonWithRetry(0);
+    }
+
+    _renderGoogleButtonWithRetry(attempt = 0) {
+      if (!this.googleClientId || !this.googleBtnSlot) return;
+      const gsi = global.google?.accounts?.id;
+      if (!gsi) {
+        if (attempt < 25) {
+          setTimeout(() => this._renderGoogleButtonWithRetry(attempt + 1), 200);
+        }
+        return;
+      }
+
+      if (!this.googleInitialized) {
+        gsi.initialize({
+          client_id: this.googleClientId,
+          ux_mode: 'redirect',
+          login_uri: `${location.origin}/api/auth/google/callback`
+        });
+        this.googleInitialized = true;
+      }
+
+      const slotWidth = Math.min(335, Math.max(260, (this.googleBtnSlot.clientWidth || 320)));
+      this.googleBtnSlot.innerHTML = '';
+      gsi.renderButton(this.googleBtnSlot, {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'rectangular',
+        width: slotWidth,
+        locale: 'vi'
+      });
+    }
+
     openGuest({ invitePreview = null, mode = 'login' } = {}) {
       if (this.titleEl) this.titleEl.textContent = 'Đồng bộ Cloud & Chia sẻ';
       this.guestWrap?.classList.remove('is-hidden');
       this.userWrap?.classList.add('is-hidden');
       this._setAuthMode(mode);
+      if (this.googleClientId) {
+        this.googleSection?.classList.remove('is-hidden');
+        this._renderGoogleButtonWithRetry(0);
+      }
 
       if (this.inviteBanner) {
         if (invitePreview && invitePreview.valid) {

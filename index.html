@@ -759,6 +759,16 @@
           Đăng nhập để đồng bộ lịch sử mua sắm <strong>tức thì (Realtime &lt;1 giây)</strong> giữa nhiều điện thoại, khóa bảo vệ và chia sẻ kế hoạch với người nhà.
         </p>
 
+        <!-- Google Identity Services (Redirect mode — chạy mượt trên Safari iPhone PWA, không cần Client Secret) -->
+        <div id="google-signin-section" class="is-hidden space-y-2.5">
+          <div id="google-signin-btn-slot" class="flex justify-center min-h-[44px]"></div>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span class="flex-1 h-px bg-slate-200"></span>
+            <span>hoặc dùng email / mật khẩu</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+        </div>
+
         <div class="bg-slate-100 p-1 rounded-xl flex gap-1">
           <button type="button" data-auth-mode="login" class="flex-1 py-1.5 rounded-lg text-[13px] font-semibold bg-white text-slate-900 shadow-sm">Đăng nhập</button>
           <button type="button" data-auth-mode="register" class="flex-1 py-1.5 rounded-lg text-[13px] font-medium text-slate-600">Đăng ký</button>
@@ -827,6 +837,9 @@
 
   <!-- Toast Container -->
   <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Google Identity Services (GIS) cho nút Tiếp tục với Google -->
+  <script async defer src="https://accounts.google.com/gsi/client"></script>
 
   <!-- SheetJS CDN để đọc/xuất file Excel (.xlsx, .xls) ngay trên trình duyệt -->
   <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>

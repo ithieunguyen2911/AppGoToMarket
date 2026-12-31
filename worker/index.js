@@ -83,6 +83,148 @@ async function hashPassword(password, saltHex) {
   return bytesToBase64Url(new Uint8Array(bits));
 }
 
+/* ==========================================================================
+   Xác thực Google ID Token (RS256) qua Public JWKS của Google (không cần Client Secret)
+   ========================================================================== */
+
+let cachedGoogleJwks = null;
+let cachedGoogleJwksExpiry = 0;
+
+async function fetchGoogleJwks(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && cachedGoogleJwks && cachedGoogleJwksExpiry > now) {
+    return cachedGoogleJwks;
+  }
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  if (!res.ok) {
+    throw new Error('Không thể tải khóa công khai xác thực từ Google.');
+  }
+  const data = await res.json();
+  cachedGoogleJwks = Array.isArray(data?.keys) ? data.keys : [];
+  cachedGoogleJwksExpiry = now + 60 * 60 * 1000; // Cache 1 giờ mỗi isolate
+  return cachedGoogleJwks;
+}
+
+async function verifyGoogleIdToken(credential, expectedClientId) {
+  if (!expectedClientId) {
+    throw new Error('Chưa cấu hình GOOGLE_CLIENT_ID trên máy chủ.');
+  }
+  if (!credential || typeof credential !== 'string') {
+    throw new Error('Thiếu mã xác thực Google (ID Token).');
+  }
+
+  const parts = credential.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Định dạng mã xác thực Google không hợp lệ.');
+  }
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(dec.decode(base64UrlToBytes(parts[0])));
+    payload = JSON.parse(dec.decode(base64UrlToBytes(parts[1])));
+  } catch {
+    throw new Error('Không thể giải mã token Google.');
+  }
+
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw new Error('Thuật toán token Google không được hỗ trợ.');
+  }
+
+  let keys = await fetchGoogleJwks(false);
+  let jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) {
+    keys = await fetchGoogleJwks(true);
+    jwk = keys.find((k) => k.kid === header.kid);
+  }
+  if (!jwk) {
+    throw new Error('Không tìm thấy khóa ký phù hợp từ Google.');
+  }
+
+  const rsaKey = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+
+  const signingInput = enc.encode(`${parts[0]}.${parts[1]}`);
+  const sigBytes = base64UrlToBytes(parts[2]);
+  const validSig = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', rsaKey, sigBytes, signingInput);
+  if (!validSig) {
+    throw new Error('Chữ ký token Google không hợp lệ.');
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const validIss = payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
+  if (!validIss) throw new Error('Nguồn phát hành token không hợp lệ.');
+  if (payload.aud !== expectedClientId) throw new Error('Token không thuộc ứng dụng này.');
+  if (!payload.exp || payload.exp <= nowSec) throw new Error('Token Google đã hết hạn.');
+  if (!payload.sub || !payload.email) throw new Error('Token thiếu thông tin tài khoản.');
+  if (payload.email_verified !== true && payload.email_verified !== 'true') {
+    throw new Error('Email Google chưa được xác minh.');
+  }
+
+  return {
+    sub: String(payload.sub),
+    email: String(payload.email).trim().toLowerCase(),
+    name: String(payload.name || payload.email.split('@')[0]).trim().slice(0, 50)
+  };
+}
+
+async function findOrCreateGoogleUser(env, claims) {
+  let user = await env.DB.prepare(
+    'SELECT id, email, display_name, created_at, google_sub FROM users WHERE google_sub = ?'
+  )
+    .bind(claims.sub)
+    .first();
+
+  if (user) {
+    return {
+      id: user.id,
+      account: user.email,
+      displayName: user.display_name,
+      createdAt: user.created_at
+    };
+  }
+
+  // Liên kết tự động nếu người dùng từng đăng ký bằng chính email Google này
+  user = await env.DB.prepare(
+    'SELECT id, email, display_name, created_at, google_sub FROM users WHERE email = ?'
+  )
+    .bind(claims.email)
+    .first();
+
+  if (user) {
+    await env.DB.prepare('UPDATE users SET google_sub = ? WHERE id = ?')
+      .bind(claims.sub, user.id)
+      .run();
+    return {
+      id: user.id,
+      account: user.email,
+      displayName: user.display_name,
+      createdAt: user.created_at
+    };
+  }
+
+  // Tạo tài khoản mới chỉ đăng nhập qua Google
+  const userId = `u_${randomHex(12)}`;
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    'INSERT INTO users (id, email, display_name, password_hash, salt, google_sub, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  )
+    .bind(userId, claims.email, claims.name, `google_oauth_only_${randomHex(16)}`, randomHex(16), claims.sub, now)
+    .run();
+
+  return {
+    id: userId,
+    account: claims.email,
+    displayName: claims.name,
+    createdAt: now
+  };
+}
+
 async function getJwtKey(secret) {
   return crypto.subtle.importKey(
     'raw',
@@ -420,6 +562,9 @@ async function handleLogin(request, env) {
 
   if (!user) {
     return json({ error: 'Sai tài khoản hoặc mật khẩu.' }, 401);
+  }
+  if (String(user.password_hash || '').startsWith('google_oauth_only_')) {
+    return json({ error: 'Tài khoản này dùng Đăng nhập bằng Google. Hãy bấm nút "Tiếp tục với Google".' }, 401);
   }
 
   const computedHash = await hashPassword(password, user.salt);
@@ -1253,6 +1398,59 @@ export default {
       }
 
       // Public Auth routes
+      if (pathname === '/api/auth/config' && method === 'GET') {
+        return json({ googleClientId: env.GOOGLE_CLIENT_ID || null });
+      }
+      if (pathname === '/api/auth/google/callback' && method === 'POST') {
+        const origin = url.origin;
+        const cookies = parseCookies(request.headers.get('Cookie'));
+        const pendingInvite = cookies.agtm_pending_invite || '';
+        const clearInviteCookie = 'agtm_pending_invite=; Path=/; Max-Age=0; SameSite=Lax; Secure';
+
+        const formData = await request.formData().catch(() => null);
+        const csrfBody = formData ? String(formData.get('g_csrf_token') || '') : '';
+        const csrfCookie = String(cookies.g_csrf_token || '');
+        const credential = formData ? String(formData.get('credential') || '') : '';
+
+        if (!csrfCookie || !csrfBody || !safeEqual(csrfCookie, csrfBody)) {
+          const msg = encodeURIComponent('Xác minh bảo mật CSRF thất bại. Vui lòng thử đăng nhập lại.');
+          return new Response(null, { status: 302, headers: { Location: `${origin}/?auth_error=${msg}` } });
+        }
+
+        try {
+          const claims = await verifyGoogleIdToken(credential, env.GOOGLE_CLIENT_ID);
+          const googleUser = await findOrCreateGoogleUser(env, claims);
+          const token = await signJwt(
+            { sub: googleUser.id, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE },
+            env.JWT_SECRET
+          );
+          const headers = new Headers();
+          headers.append('Set-Cookie', makeSessionCookie(token));
+          headers.append('Set-Cookie', clearInviteCookie);
+          const target = pendingInvite
+            ? `${origin}/?invite=${encodeURIComponent(pendingInvite)}`
+            : `${origin}/`;
+          headers.set('Location', target);
+          return new Response(null, { status: 302, headers });
+        } catch (err) {
+          const msg = encodeURIComponent(err?.message || 'Đăng nhập Google thất bại.');
+          return new Response(null, { status: 302, headers: { Location: `${origin}/?auth_error=${msg}` } });
+        }
+      }
+      if (pathname === '/api/auth/google/token' && method === 'POST') {
+        const body = await readJsonBody(request);
+        try {
+          const claims = await verifyGoogleIdToken(String(body?.credential || ''), env.GOOGLE_CLIENT_ID);
+          const googleUser = await findOrCreateGoogleUser(env, claims);
+          const token = await signJwt(
+            { sub: googleUser.id, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE },
+            env.JWT_SECRET
+          );
+          return json({ user: googleUser }, 200, { 'Set-Cookie': makeSessionCookie(token) });
+        } catch (err) {
+          return json({ error: err?.message || 'Đăng nhập Google thất bại.' }, 401);
+        }
+      }
       if (pathname === '/api/auth/register' && method === 'POST') return await handleRegister(request, env);
       if (pathname === '/api/auth/login' && method === 'POST') return await handleLogin(request, env);
       if (pathname === '/api/auth/logout' && method === 'POST') return handleLogout();
