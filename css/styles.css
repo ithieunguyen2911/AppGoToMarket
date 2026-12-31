@@ -1,0 +1,367 @@
+/* ==========================================================================
+   Đi Chợ Tết 2027 — Custom Styles & iOS Safe Area Tokens
+   Tối ưu riêng cho iPhone 13 (390×844px) dưới ánh đèn siêu thị
+   ========================================================================== */
+
+:root {
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --tet-red: #DC2626;
+  --tet-red-dark: #B91C1C;
+  --tet-red-soft: #FEF2F2;
+  --tet-red-border: #FECACA;
+
+  --tet-gold: #D97706;
+  --tet-gold-soft: #FFFBEB;
+  --tet-gold-border: #FDE68A;
+
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  --status-ok: #059669;
+  --status-ok-soft: #ECFDF5;
+  --status-ok-border: #A7F3D0;
+
+  --nav-height: 64px;
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background-color: #E2E8F0;
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-app);
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+/* Giữ kích thước chữ input >= 16px để Safari iPhone không tự phóng to khi bấm vào */
+input,
+select,
+textarea {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+button,
+a,
+label,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Khung chính chuẩn iPhone 13 (rộng tối đa 430px khi xem trên máy tính) */
+.app-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: var(--bg-app);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 480px) {
+  body {
+    background-color: #E2E8F0;
+  }
+  .app-shell {
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.14);
+  }
+}
+
+/* iOS Safe Area insets (Tai thỏ & Home Indicator trên iPhone 13) */
+.safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+}
+
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+.sheet-safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+
+.main-scroll-pad {
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 28px);
+}
+
+/* Số thẳng hàng khi nhảy giá tiền */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ẩn thanh cuộn cho dãy chip cuộn ngang */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hiệu ứng Header Sticky rõ ràng trên nền cuộn */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Progress bar animation */
+.progress-fill {
+  transition: width 240ms var(--ease-snappy), background-color 200ms ease-out;
+}
+
+/* Shopping Card */
+.shopping-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  transition: opacity 200ms ease-out, transform 180ms var(--ease-snappy), border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.shopping-card:active {
+  transform: scale(0.992);
+}
+
+.shopping-card.is-bought {
+  background-color: #F1F5F9;
+  border-color: #E2E8F0;
+  opacity: 0.68;
+}
+
+/* Vùng chạm checkbox tròn tối thiểu 44x44px chuẩn HIG */
+.check-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.check-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid #94A3B8;
+  background-color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms var(--ease-snappy);
+}
+
+.check-btn:active .check-circle {
+  transform: scale(0.9);
+}
+
+.is-bought .check-circle {
+  background-color: var(--status-ok);
+  border-color: var(--status-ok);
+}
+
+.check-icon {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms ease-out, transform 180ms var(--ease-snappy);
+}
+
+.is-bought .check-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Chip bộ lọc nơi mua */
+.store-chip {
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out, transform 140ms var(--ease-snappy);
+}
+
+.store-chip:active {
+  transform: scale(0.96);
+}
+
+/* Bottom Navigation Fixed */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  z-index: 40;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.nav-tab {
+  transition: color 160ms ease-out, transform 140ms var(--ease-snappy);
+}
+
+.nav-tab:active {
+  transform: scale(0.94);
+}
+
+/* iOS Bottom Sheet Overlay & Panel */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(15, 23, 42, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease-out;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet-panel {
+  width: 100%;
+  max-width: 430px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: #FFFFFF;
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
+  transform: translateY(100%);
+  transition: transform 260ms var(--ease-snappy);
+  box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.18);
+}
+
+.sheet-backdrop.is-open .sheet-panel {
+  transform: translateY(0);
+}
+
+.sheet-handle-zone {
+  padding: 10px 0 8px;
+  display: flex;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: #CBD5E1;
+}
+
+/* Toast Notification */
+.toast-root {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 14px);
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 398px;
+  z-index: 80;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.toast-item {
+  background-color: #0F172A;
+  color: #FFFFFF;
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 180ms ease-out, transform 200ms var(--ease-snappy);
+  max-width: 100%;
+  text-align: center;
+}
+
+.toast-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-item.is-error {
+  background-color: #B91C1C;
+}
+
+.toast-item.is-success {
+  background-color: #065F46;
+}
+
+/* Trạng thái focus rõ ràng */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--tet-red);
+  outline-offset: 2px;
+}
+
+/* Dải họa tiết đỏ-vàng tinh tế ở mép trên cùng */
+.tet-accent-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #DC2626 0%, #D97706 50%, #DC2626 100%);
+}
+
+/* Tôn trọng tùy chọn giảm chuyển động trên iOS */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Hidden utility fallback */
+.is-hidden {
+  display: none !important;
+}

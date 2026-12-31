@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#DC2626">
+  <meta name="description" content="Ứng dụng PWA đi chợ Tết 2027 tối ưu cho iPhone 13, hỗ trợ theo dõi ngân sách và dùng offline trong siêu thị.">
+
+  <!-- Meta tags cho iOS Add to Home Screen (Safari iPhone 13) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Chợ Tết 2027">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+
+  <title>Đi Chợ Tết 2027 — LUNA NEW YEAR 2027</title>
+
+  <!-- Font tiếng Việt rõ nét dưới ánh đèn siêu thị -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS qua CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tetRed: '#DC2626',
+            tetGold: '#D97706',
+            surface: '#F8FAFC'
+          },
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Stylesheet tùy chỉnh & iOS Safe Area -->
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="bg-slate-200 text-slate-900 antialiased">
+  <div class="app-shell">
+    <!-- Dải nhấn Tết hiện đại đỏ - vàng -->
+    <div class="tet-accent-bar" aria-hidden="true"></div>
+
+    <!-- ================================================================
+         STICKY HEADER: Tóm tắt ngân sách & tiến độ mua sắm
+         ================================================================ -->
+    <header class="sticky-header safe-top px-4 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 id="hdr-plan-title" class="text-[18px] font-bold tracking-tight text-slate-900 leading-tight truncate">
+            Chợ Tết 2027
+          </h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="network-dot" class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span id="network-label" class="text-xs text-slate-600 font-medium">Offline sẵn sàng</span>
+          </div>
+        </div>
+
+        <button
+          id="open-sync-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-700 active:scale-95 transition-transform shrink-0"
+          aria-label="Mở quản lý kế hoạch, nhập Excel và đồng bộ Google Sheets"
+        >
+          <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+          <span>Kế hoạch</span>
+        </button>
+      </div>
+
+      <!-- 3 chỉ số ngân sách cốt lõi -->
+      <div class="grid grid-cols-3 gap-2 mt-3 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+        <div class="min-w-0">
+          <p class="text-[12px] text-slate-500 font-medium leading-tight">Thực chi</p>
+          <p id="hdr-actual" class="text-sm font-bold num-tabular text-slate-900 mt-0.5 leading-tight truncate">0 đ</p>
+        </div>
+        <div class="min-w-0 border-l border-slate-200 pl-2">
+          <p class="text-[12px] text-slate-500 font-medium leading-tight">Dự kiến</p>
+          <p id="hdr-est" class="text-sm font-bold num-tabular text-amber-700 mt-0.5 leading-tight truncate">4.166.300 đ</p>
+        </div>
+        <div class="min-w-0 border-l border-slate-200 pl-2">
+          <p class="text-[12px] text-slate-500 font-medium leading-tight">Còn lại</p>
+          <p id="hdr-remaining" class="text-sm font-bold num-tabular text-emerald-700 mt-0.5 leading-tight truncate">5.000.000 đ</p>
+        </div>
+      </div>
+
+      <!-- Thanh tiến độ mua sắm -->
+      <div class="mt-2.5">
+        <div class="flex items-center justify-between text-[12px] font-medium text-slate-600 mb-1 num-tabular">
+          <span id="hdr-budget-label">Tiến độ (Ngân sách 5.000.000 đ)</span>
+          <span id="hdr-progress-text" class="font-semibold text-slate-800">0/16 món (0%)</span>
+        </div>
+        <div class="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
+          <div id="hdr-progress-bar" class="h-full bg-red-600 rounded-full progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         MAIN CONTENT: 3 Views (Mua sắm / Ngân sách / Thêm món)
+         ================================================================ -->
+    <main class="flex-1 main-scroll-pad">
+
+      <!-- VIEW 1: DANH SÁCH MUA SẮM -->
+      <section id="view-shopping" class="pt-3" aria-label="Danh sách đi chợ Tết">
+        <!-- Ô tìm kiếm nhanh -->
+        <div class="px-4">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Tìm món, nơi mua, nhóm hàng..."
+              autocomplete="off"
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-red-500"
+            >
+            <button
+              id="search-clear-btn"
+              type="button"
+              class="is-hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100"
+              aria-label="Xóa từ khóa tìm kiếm"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Scroll Store Chips (Lọc nơi mua) -->
+        <div class="mt-3">
+          <div id="store-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1" role="group" aria-label="Lọc theo nơi mua">
+            <!-- JS render động kèm số món chưa mua -->
+          </div>
+        </div>
+
+        <!-- Segmented Control lọc trạng thái -->
+        <div class="px-4 mt-2.5">
+          <div id="status-tabs" class="bg-slate-200/80 p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Lọc theo trạng thái">
+            <button type="button" data-status-filter="pending" class="flex-auto py-1.5 px-2 rounded-lg text-[12px] font-semibold bg-white text-slate-900 shadow-sm num-tabular whitespace-nowrap">Chưa mua (16)</button>
+            <button type="button" data-status-filter="bought" class="flex-auto py-1.5 px-2 rounded-lg text-[12px] font-medium text-slate-600 num-tabular whitespace-nowrap">Đã mua (0)</button>
+            <button type="button" data-status-filter="all" class="flex-auto py-1.5 px-2 rounded-lg text-[12px] font-medium text-slate-600 num-tabular whitespace-nowrap">Tất cả (16)</button>
+          </div>
+        </div>
+
+        <!-- Tóm tắt kết quả lọc & tiêu đề cột STT -->
+        <div class="px-4 mt-3 mb-2 flex items-center justify-between gap-2">
+          <p id="list-summary-text" class="text-[13px] font-medium text-slate-600">Tất cả nơi mua · 16 món</p>
+          <p class="text-xs text-slate-500">STT · Món · Giá</p>
+        </div>
+
+        <!-- Danh sách thẻ món hàng -->
+        <div id="item-list" class="px-4 space-y-2.5">
+          <!-- JS render danh sách ShoppingItem -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: NGÂN SÁCH & SO SÁNH HẠN MỨC -->
+      <section id="view-budget" class="is-hidden px-4 pt-3 space-y-4" aria-label="Báo cáo ngân sách">
+        <div id="budget-overview">
+          <!-- JS render tổng quan 5.000.000 đ -->
+        </div>
+
+        <div>
+          <h2 id="budget-categories-heading" class="text-[16px] font-bold text-slate-900 mb-2.5">Phân tích theo nhóm hàng</h2>
+          <div id="budget-categories" class="space-y-3">
+            <!-- JS render nhóm hàng kèm cảnh báo đỏ vượt hạn mức (nếu có hạn mức) -->
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <h2 class="text-[16px] font-bold text-slate-900 mb-2">Chi tiêu theo nơi mua</h2>
+          <div id="budget-stores">
+            <!-- JS render thống kê nơi mua -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: THÊM MÓN PHÁT SINH -->
+      <section id="view-add" class="is-hidden px-4 pt-3" aria-label="Thêm món phát sinh">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <h2 class="text-[17px] font-bold text-slate-900">Thêm món phát sinh</h2>
+          <p class="text-[13px] text-slate-500 mt-0.5">Lưu trực tiếp vào máy ngay khi đang đi trong siêu thị.</p>
+
+          <form id="add-item-form" class="mt-4 space-y-3.5" novalidate>
+            <div>
+              <label for="add-name" class="block text-[13px] font-semibold text-slate-700 mb-1">Tên món hàng *</label>
+              <input
+                id="add-name"
+                type="text"
+                required
+                placeholder="VD: Trà Oolong hộp quà Tết"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-red-500"
+              >
+            </div>
+
+            <div>
+              <label for="add-category" class="block text-[13px] font-semibold text-slate-700 mb-1">Phân loại</label>
+              <div id="add-category-chips" class="flex flex-wrap gap-1.5 mb-2">
+                <!-- JS render chip chọn nhanh nhóm hàng -->
+              </div>
+              <input
+                id="add-category"
+                type="text"
+                list="category-datalist"
+                value="Bánh mứt chính"
+                placeholder="Chọn hoặc nhập nhóm hàng mới (VD: Trang trí, Hải sản...)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+              >
+              <datalist id="category-datalist"></datalist>
+            </div>
+
+            <div>
+              <label for="add-store" class="block text-[13px] font-semibold text-slate-700 mb-1">Nơi mua</label>
+              <div id="add-store-chips" class="flex flex-wrap gap-1.5 mb-2">
+                <!-- JS render chip chọn nhanh nơi mua -->
+              </div>
+              <input
+                id="add-store"
+                type="text"
+                value="coop"
+                placeholder="Hoặc nhập tên siêu thị / tiệm mới"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+              >
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="add-qty" class="block text-[13px] font-semibold text-slate-700 mb-1">Số lượng</label>
+                <input
+                  id="add-qty"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.1"
+                  step="any"
+                  value="1"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 num-tabular focus:bg-white focus:border-red-500"
+                >
+              </div>
+              <div>
+                <label for="add-est-price" class="block text-[13px] font-semibold text-slate-700 mb-1">Đơn giá dự kiến (đ)</label>
+                <input
+                  id="add-est-price"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="VD: 85000"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 num-tabular focus:bg-white focus:border-red-500"
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2.5">
+              <span class="text-[13px] font-medium text-amber-900">Thành tiền dự kiến</span>
+              <span id="add-est-total-preview" class="text-[15px] font-bold num-tabular text-amber-900">0 đ</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="add-channel" class="block text-xs font-semibold text-slate-600 mb-1">Kênh</label>
+                <select id="add-channel" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                  <option value="Siêu thị">Siêu thị</option>
+                  <option value="Chợ">Chợ</option>
+                  <option value="Online">Online</option>
+                </select>
+              </div>
+              <div>
+                <label for="add-phase" class="block text-xs font-semibold text-slate-600 mb-1">Đợt</label>
+                <select id="add-phase" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                  <option value="Phát sinh">Phát sinh</option>
+                  <option value="Đợt 1 (Sớm)">Đợt 1</option>
+                  <option value="Đợt 2 (Cận Tết)">Đợt 2</option>
+                </select>
+              </div>
+              <div>
+                <label for="add-priority" class="block text-xs font-semibold text-slate-600 mb-1">Ưu tiên</label>
+                <select id="add-priority" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                  <option value="Cao">Cao</option>
+                  <option value="Trung bình">Trung bình</option>
+                  <option value="Thấp">Thấp</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+              <input id="add-bought-now" type="checkbox" class="w-5 h-5 rounded accent-emerald-600">
+              <span class="text-[14px] font-medium text-slate-800">Đánh dấu đã mua luôn</span>
+            </label>
+
+            <div id="add-actual-wrap" class="is-hidden">
+              <label for="add-actual-spent" class="block text-[13px] font-semibold text-slate-700 mb-1">Giá thực tế đã trả (để trống = dự kiến)</label>
+              <input
+                id="add-actual-spent"
+                type="text"
+                inputmode="numeric"
+                placeholder="VD: 82000"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 num-tabular focus:bg-white focus:border-emerald-500"
+              >
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3.5 rounded-xl bg-red-600 text-white font-bold text-[15px] shadow-sm active:scale-[0.99] transition-transform"
+            >
+              Thêm vào danh sách
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================================================================
+         FIXED BOTTOM NAVIGATION (Hỗ trợ safe-area-inset-bottom)
+         ================================================================ -->
+    <nav class="bottom-nav safe-bottom px-2 pt-1.5" aria-label="Điều hướng chính">
+      <div class="grid grid-cols-3 gap-1">
+        <button
+          type="button"
+          data-nav-tab="shopping"
+          aria-current="page"
+          class="nav-tab flex flex-col items-center justify-center py-1.5 text-red-600 font-semibold"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="text-[12px] mt-0.5 leading-tight">Mua sắm</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-tab="budget"
+          aria-current="false"
+          class="nav-tab relative flex flex-col items-center justify-center py-1.5 text-slate-500 font-medium"
+        >
+          <span class="relative">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            <span
+              id="nav-budget-alert"
+              class="is-hidden absolute -top-1 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center leading-none"
+              aria-label="Số nhóm vượt hạn mức"
+            >2</span>
+          </span>
+          <span class="text-[12px] mt-0.5 leading-tight">Ngân sách</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-tab="add"
+          aria-current="false"
+          class="nav-tab flex flex-col items-center justify-center py-1.5 text-slate-500 font-medium"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="text-[12px] mt-0.5 leading-tight">Thêm món</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================================================================
+       BOTTOM SHEET 1: Sửa nhanh Giá/SL & Sửa đầy đủ thông tin món
+       ================================================================== -->
+  <div id="item-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sheet-item-title">
+    <div id="item-sheet-panel" class="sheet-panel sheet-safe-bottom px-5">
+      <div class="sheet-handle-zone" aria-hidden="true">
+        <span class="sheet-handle"></span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="min-w-0">
+          <h2 id="sheet-item-title" class="text-[17px] font-bold text-slate-900 leading-snug">Tên món hàng</h2>
+          <p id="sheet-item-meta" class="text-[13px] text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="sheet-close-btn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0" aria-label="Đóng">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Segmented Tabs bên trong Bottom Sheet -->
+      <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 mb-4" role="tablist" aria-label="Chế độ chỉnh sửa">
+        <button id="sheet-tab-btn-quick" type="button" data-sheet-tab-btn="quick" role="tab" aria-selected="true" class="flex-1 py-1.5 rounded-lg text-[13px] font-semibold bg-white text-slate-900 shadow-sm">
+          Giá &amp; SL
+        </button>
+        <button id="sheet-tab-btn-details" type="button" data-sheet-tab-btn="details" role="tab" aria-selected="false" class="flex-1 py-1.5 rounded-lg text-[13px] font-medium text-slate-600">
+          Sửa chi tiết
+        </button>
+      </div>
+
+      <!-- TAB 1: Giá & Số lượng -->
+      <div id="sheet-tab-quick" class="space-y-4">
+        <!-- Số lượng + Stepper -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="sheet-qty" class="block text-[13px] font-semibold text-slate-700 mb-1">Số lượng</label>
+            <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <button id="sheet-qty-minus" type="button" class="w-11 h-11 text-lg font-bold text-slate-700 bg-white border-r border-slate-200 active:bg-slate-100" aria-label="Giảm số lượng">-</button>
+              <input id="sheet-qty" type="number" inputmode="decimal" min="0.1" step="any" class="w-full h-11 text-center font-bold num-tabular bg-slate-50 text-slate-900 border-0 focus:outline-none">
+              <button id="sheet-qty-plus" type="button" class="w-11 h-11 text-lg font-bold text-slate-700 bg-white border-l border-slate-200 active:bg-slate-100" aria-label="Tăng số lượng">+</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="sheet-store" class="block text-[13px] font-semibold text-slate-700 mb-1">Nơi mua</label>
+            <select id="sheet-store" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium"></select>
+          </div>
+        </div>
+
+        <!-- Đơn giá dự kiến -->
+        <div>
+          <label for="sheet-est-price" class="block text-[13px] font-semibold text-slate-700 mb-1">Đơn giá dự kiến (đ)</label>
+          <input id="sheet-est-price" type="text" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 num-tabular focus:bg-white focus:border-red-500">
+          <div class="flex items-center justify-between text-[13px] mt-1.5 px-1">
+            <span class="text-slate-500">Thành tiền dự kiến:</span>
+            <span id="sheet-est-total-preview" class="font-bold num-tabular text-amber-700">0 đ</span>
+          </div>
+        </div>
+
+        <!-- Giá thực chi tại quầy -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="sheet-actual-spent" class="text-[13px] font-semibold text-slate-800">Tổng thực chi tại quầy (đ)</label>
+            <button id="sheet-fill-est-btn" type="button" class="text-xs font-semibold text-red-600 underline underline-offset-2">
+              = Giá dự kiến
+            </button>
+          </div>
+          <input
+            id="sheet-actual-spent"
+            type="text"
+            inputmode="numeric"
+            placeholder="Để trống = lấy dự kiến khi đã mua"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold num-tabular focus:border-emerald-600"
+          >
+        </div>
+
+        <!-- Toggle trạng thái đã mua -->
+        <label class="flex items-center justify-between px-3.5 py-3 rounded-xl border border-slate-200 bg-white cursor-pointer select-none">
+          <span class="text-[15px] font-semibold text-slate-900">Đánh dấu đã mua</span>
+          <input id="sheet-bought-toggle" type="checkbox" class="w-6 h-6 accent-emerald-600">
+        </label>
+      </div>
+
+      <!-- TAB 2: Sửa chi tiết thông tin món (Full CRUD) -->
+      <div id="sheet-tab-details" class="is-hidden space-y-3.5">
+        <div>
+          <label for="sheet-name" class="block text-[13px] font-semibold text-slate-700 mb-1">Tên món hàng *</label>
+          <input
+            id="sheet-name"
+            type="text"
+            required
+            placeholder="Nhập tên món hàng"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+          >
+        </div>
+
+        <div>
+          <label for="sheet-category" class="block text-[13px] font-semibold text-slate-700 mb-1">Phân loại</label>
+          <select
+            id="sheet-category"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+          >
+            <option value="Bánh mứt chính">Bánh mứt chính</option>
+            <option value="Hạt & Trà Tết">Hạt &amp; Trà Tết</option>
+            <option value="Thực phẩm mặn & Đồ uống">Thực phẩm mặn &amp; Đồ uống</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sheet-store-input" class="block text-[13px] font-semibold text-slate-700 mb-1">Nơi mua</label>
+          <div id="sheet-store-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <input
+            id="sheet-store-input"
+            type="text"
+            placeholder="Hoặc nhập tên siêu thị / tiệm mới"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+          >
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="sheet-channel" class="block text-xs font-semibold text-slate-600 mb-1">Kênh</label>
+            <select id="sheet-channel" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <option value="Siêu thị">Siêu thị</option>
+              <option value="Chợ">Chợ</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+          <div>
+            <label for="sheet-phase" class="block text-xs font-semibold text-slate-600 mb-1">Đợt</label>
+            <select id="sheet-phase" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <option value="Đợt 1 (Sớm)">Đợt 1</option>
+              <option value="Đợt 2 (Cận Tết)">Đợt 2</option>
+              <option value="Phát sinh">Phát sinh</option>
+            </select>
+          </div>
+          <div>
+            <label for="sheet-priority" class="block text-xs font-semibold text-slate-600 mb-1">Ưu tiên</label>
+            <select id="sheet-priority" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <option value="Cao">Cao</option>
+              <option value="Trung bình">Trung bình</option>
+              <option value="Thấp">Thấp</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions luôn hiển thị trên cả 2 tab -->
+      <div class="grid grid-cols-3 gap-2.5 pt-4 mt-4 border-t border-slate-100">
+        <button
+          id="sheet-delete-btn"
+          type="button"
+          class="col-span-1 py-3 rounded-xl border border-red-200 bg-red-50 text-red-700 font-semibold text-[14px]"
+        >
+          Xóa món
+        </button>
+        <button
+          id="sheet-save-btn"
+          type="button"
+          class="col-span-2 py-3 rounded-xl bg-red-600 text-white font-bold text-[15px] shadow-sm active:scale-[0.99] transition-transform"
+        >
+          Lưu thay đổi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       BOTTOM SHEET 2: Kế hoạch, Nhập/Xuất Excel & Đồng bộ Google Sheets
+       ================================================================== -->
+  <div id="sync-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sync-sheet-title">
+    <div id="sync-sheet-panel" class="sheet-panel sheet-safe-bottom px-5">
+      <div class="sheet-handle-zone" aria-hidden="true">
+        <span class="sheet-handle"></span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 id="sync-sheet-title" class="text-[17px] font-bold text-slate-900">Kế hoạch &amp; Dữ liệu</h2>
+          <p class="text-[13px] text-slate-500 mt-0.5">
+            Cập nhật lần cuối: <span id="sync-last-time" class="font-medium text-slate-700">Đang dùng dữ liệu mặc định</span>
+          </p>
+        </div>
+        <button id="sync-close-btn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0" aria-label="Đóng">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- KHỐI 1: Đổi file Excel / CSV hoặc tạo kế hoạch mới cho dịp khác -->
+        <div class="bg-red-50/50 border border-red-100 rounded-xl p-3.5 space-y-2.5">
+          <p class="text-[13px] font-bold text-slate-900">Đổi file Excel / Lên kế hoạch sự kiện mới</p>
+          <p class="text-[12px] text-slate-600 leading-snug">
+            Dùng lại app cho sinh nhật, đám tiệc, cắm trại hoặc dịp lễ khác bằng file Excel/CSV riêng.
+          </p>
+          <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" class="sr-only">
+          <label
+            for="excel-file-input"
+            class="w-full py-2.5 px-3 rounded-xl bg-red-600 text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+            </svg>
+            <span>Tải lên Excel / CSV (.xlsx, .xls, .csv)</span>
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="export-excel-btn"
+              type="button"
+              class="py-2 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-[13px]"
+            >
+              Xuất file Excel
+            </button>
+            <button
+              id="toggle-new-plan-btn"
+              type="button"
+              class="py-2 px-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-semibold text-[13px]"
+            >
+              Tạo kế hoạch mới
+            </button>
+          </div>
+
+          <!-- Form tạo kế hoạch trống cho dịp lễ/tiệc mới -->
+          <div id="new-plan-form-wrap" class="is-hidden pt-2.5 mt-1 border-t border-red-200/70 space-y-2.5">
+            <input
+              id="new-plan-title"
+              type="text"
+              placeholder="Tên kế hoạch (VD: Tiệc sinh nhật, Giỗ, Cắm trại...)"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:border-red-500"
+            >
+            <input
+              id="new-plan-budget"
+              type="text"
+              inputmode="numeric"
+              placeholder="Ngân sách tổng (VD: 3000000)"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 num-tabular focus:border-red-500"
+            >
+            <button
+              id="create-new-plan-btn"
+              type="button"
+              class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-[13px]"
+            >
+              Bắt đầu kế hoạch trống
+            </button>
+          </div>
+
+          <p id="excel-status-text" class="text-sm is-hidden"></p>
+        </div>
+
+        <!-- KHỐI 2: Sửa tên & ngân sách kế hoạch hiện tại -->
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <p class="text-[13px] font-bold text-slate-800">Tên &amp; Ngân sách kế hoạch hiện tại</p>
+          <div class="grid grid-cols-5 gap-2">
+            <input
+              id="plan-title-input"
+              type="text"
+              placeholder="Tên kế hoạch"
+              class="col-span-3 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500"
+            >
+            <input
+              id="plan-budget-input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Ngân sách"
+              class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 num-tabular focus:bg-white focus:border-red-500"
+            >
+          </div>
+          <button
+            id="plan-meta-save-btn"
+            type="button"
+            class="w-full py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 font-semibold text-[13px]"
+          >
+            Lưu tên &amp; ngân sách
+          </button>
+        </div>
+
+        <!-- KHỐI 3: Đồng bộ trực tiếp Google Sheets -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <label for="sync-csv-url" class="block text-[13px] font-semibold text-slate-800 mb-1.5">Link Google Sheets / CSV</label>
+          <input
+            id="sync-csv-url"
+            type="url"
+            placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-red-500"
+          >
+          <p class="text-[12px] text-slate-500 mt-1.5 leading-snug">
+            Hỗ trợ dán link Google Sheets bất kỳ (<code class="text-[11px]">/edit?gid=...</code>) hoặc link CSV (<code class="text-[11px]">/pub?output=csv</code>).
+          </p>
+
+          <div class="space-y-2 mt-2.5">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="sync-merge-mode" type="checkbox" checked class="w-4 h-4 accent-red-600">
+              <span class="text-[13px] text-slate-700">Giữ lại trạng thái Đã mua &amp; giá thực chi trên máy</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="sync-keep-local" type="checkbox" checked class="w-4 h-4 accent-red-600">
+              <span class="text-[13px] text-slate-700">Giữ lại các món tự thêm trên điện thoại</span>
+            </label>
+          </div>
+
+          <button
+            id="sync-submit-btn"
+            type="button"
+            class="w-full mt-3 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-[14px]"
+          >
+            Đồng bộ từ Google Sheets
+          </button>
+          <p id="sync-status-text" class="text-sm mt-2 is-hidden"></p>
+        </div>
+
+        <button
+          id="sync-copy-tsv-btn"
+          type="button"
+          class="w-full py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-[14px]"
+        >
+          Sao chép bảng (dán ngược vào Google Sheets)
+        </button>
+
+        <div class="border-t border-slate-200 pt-3.5">
+          <p class="text-[13px] text-slate-600 mb-2.5">
+            Quay về dữ liệu mặc định <strong>Chợ Tết 2027 (LUNA NEW YEAR 2027)</strong> gồm 16 món gốc &amp; ngân sách 5.000.000 đ.
+          </p>
+          <button
+            id="sync-reset-btn"
+            type="button"
+            class="w-full py-3 rounded-xl border border-red-300 bg-white text-red-700 font-semibold text-[14px]"
+          >
+            Khôi phục file mặc định (Chợ Tết 2027)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- SheetJS CDN để đọc/xuất file Excel (.xlsx, .xls) ngay trên trình duyệt -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <!-- OOP Modules (theo đúng thứ tự phụ thuộc) -->
+  <script defer src="./js/data/defaultData.js"></script>
+  <script defer src="./js/utils/Formatters.js"></script>
+  <script defer src="./js/models/ShoppingItem.js"></script>
+  <script defer src="./js/services/StorageService.js"></script>
+  <script defer src="./js/services/BudgetCalculator.js"></script>
+  <script defer src="./js/services/GoogleSheetsSyncService.js"></script>
+  <script defer src="./js/services/ExcelImportExportService.js"></script>
+  <script defer src="./js/ui/BottomSheetController.js"></script>
+  <script defer src="./js/ui/UIRenderer.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
