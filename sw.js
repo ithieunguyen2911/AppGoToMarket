@@ -7,7 +7,7 @@
  * - Bỏ qua cache (network-only) cho link Google Sheets CSV để dữ liệu đồng bộ luôn mới nhất.
  */
 
-const CACHE_NAME = 'tet-2027-pwa-v4';
+const CACHE_NAME = 'tet-2027-pwa-v5';
 
 const PRECACHE_ASSETS = [
   './',

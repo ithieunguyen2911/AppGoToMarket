@@ -300,11 +300,15 @@
           class="shopping-card ${bought ? 'is-bought' : ''} p-3 flex items-start gap-2"
           data-item-card="${Formatters.escapeHtml(item.id)}"
         >
-          <!-- Cột STT + Checkbox tròn chuẩn thao tác ngón cái -->
+          <!-- Cột STT ở trên + Checkbox tròn bên dưới chuẩn thao tác ngón cái -->
           <div class="flex flex-col items-center shrink-0 w-10 -ml-0.5">
+            <span
+              class="mt-0.5 px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-bold num-tabular text-slate-600 leading-none"
+              title="Số thứ tự ${item.stt}"
+            >#${item.stt || '?'}</span>
             <button
               type="button"
-              class="check-btn"
+              class="check-btn -mt-0.5"
               data-toggle-id="${Formatters.escapeHtml(item.id)}"
               aria-label="${bought ? 'Bỏ đánh dấu đã mua' : 'Đánh dấu đã mua'} món số ${item.stt} ${Formatters.escapeHtml(item.name)}"
               aria-pressed="${bought ? 'true' : 'false'}"
@@ -315,10 +319,6 @@
                 </svg>
               </span>
             </button>
-            <span
-              class="mt-0.5 px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-bold num-tabular text-slate-600 leading-none"
-              title="Số thứ tự ${item.stt}"
-            >#${item.stt || '?'}</span>
           </div>
 
           <div
