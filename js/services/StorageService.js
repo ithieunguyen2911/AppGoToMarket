@@ -13,7 +13,9 @@
     SHEET_URL: 'tet2027_sheet_csv_url_v1',
     LAST_SYNC: 'tet2027_last_sync_v1',
     BUDGET_CONFIG: 'tet2027_budget_config_v1',
-    PLAN_META: 'tet2027_plan_meta_v1'
+    PLAN_META: 'tet2027_plan_meta_v1',
+    ACTIVE_PLAN_ID: 'agtm_active_plan_id_v1',
+    PLAN_CACHE_PREFIX: 'agtm_plan_cache_v1_'
   });
 
   class StorageService {
@@ -244,6 +246,42 @@
     setLastSync(isoString) {
       if (!this.available) return;
       global.localStorage.setItem(this.keys.LAST_SYNC, isoString);
+    }
+
+    getActivePlanId() {
+      if (!this.available) return null;
+      return global.localStorage.getItem(this.keys.ACTIVE_PLAN_ID) || null;
+    }
+
+    setActivePlanId(planId) {
+      if (!this.available) return;
+      if (planId) {
+        global.localStorage.setItem(this.keys.ACTIVE_PLAN_ID, planId);
+      } else {
+        global.localStorage.removeItem(this.keys.ACTIVE_PLAN_ID);
+      }
+    }
+
+    savePlanCache(planId, payload) {
+      if (!this.available || !planId) return;
+      try {
+        global.localStorage.setItem(
+          this.keys.PLAN_CACHE_PREFIX + planId,
+          JSON.stringify(payload)
+        );
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    loadPlanCache(planId) {
+      if (!this.available || !planId) return null;
+      try {
+        const raw = global.localStorage.getItem(this.keys.PLAN_CACHE_PREFIX + planId);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
     }
   }
 

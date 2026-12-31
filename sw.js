@@ -7,7 +7,7 @@
  * - Bỏ qua cache (network-only) cho link Google Sheets CSV để dữ liệu đồng bộ luôn mới nhất.
  */
 
-const CACHE_NAME = 'tet-2027-pwa-v5';
+const CACHE_NAME = 'tet-2027-pwa-v6';
 
 const PRECACHE_ASSETS = [
   './',
@@ -21,6 +21,7 @@ const PRECACHE_ASSETS = [
   './js/services/BudgetCalculator.js',
   './js/services/GoogleSheetsSyncService.js',
   './js/services/ExcelImportExportService.js',
+  './js/services/CloudSyncService.js',
   './js/ui/BottomSheetController.js',
   './js/ui/UIRenderer.js',
   './js/app.js',
@@ -77,8 +78,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Luôn lấy dữ liệu mới từ Google Sheets CSV
-  if (isLiveSheetRequest(url)) {
+  // Luôn bỏ qua cache đối với API Cloud, WebSocket và Google Sheets CSV
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/ws/') ||
+    isLiveSheetRequest(url)
+  ) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }

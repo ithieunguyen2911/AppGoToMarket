@@ -34,6 +34,11 @@
 
       this.status = data.status === 'bought' ? 'bought' : 'pending';
       this.source = data.source === 'local' ? 'local' : 'sheet';
+      this.boughtByUserId = data.boughtByUserId || null;
+      this.boughtByName = data.boughtByName || null;
+      this.boughtAt = data.boughtAt || null;
+      this.version = Number.isFinite(Number(data.version)) ? Number(data.version) : 1;
+      this.updatedAt = data.updatedAt || null;
     }
 
     /**
@@ -87,6 +92,9 @@
           this.actualSpent = null;
         }
         this.status = 'pending';
+        this.boughtByUserId = null;
+        this.boughtByName = null;
+        this.boughtAt = null;
       } else {
         this.status = 'bought';
         if (this.actualSpent === null) {
@@ -182,7 +190,12 @@
         estTotal: this.estTotal,
         actualSpent: this.actualSpent,
         status: this.status,
-        source: this.source
+        source: this.source,
+        boughtByUserId: this.boughtByUserId,
+        boughtByName: this.boughtByName,
+        boughtAt: this.boughtAt,
+        version: this.version,
+        updatedAt: this.updatedAt
       };
     }
 

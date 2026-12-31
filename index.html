@@ -54,27 +54,49 @@
          ================================================================ -->
     <header class="sticky-header safe-top px-4 pb-3">
       <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
+        <button
+          id="hdr-plan-switch-btn"
+          type="button"
+          class="min-w-0 text-left flex-1"
+          aria-label="Mở danh sách kế hoạch của tôi và được chia sẻ"
+        >
           <h1 id="hdr-plan-title" class="text-[18px] font-bold tracking-tight text-slate-900 leading-tight truncate">
             Chợ Tết 2027
           </h1>
           <div class="flex items-center gap-1.5 mt-0.5">
-            <span id="network-dot" class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
-            <span id="network-label" class="text-xs text-slate-600 font-medium">Offline sẵn sàng</span>
+            <span id="network-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
+            <span id="network-label" class="text-xs text-slate-600 font-medium truncate">Lưu cục bộ · Chưa đồng bộ</span>
           </div>
-        </div>
-
-        <button
-          id="open-sync-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-700 active:scale-95 transition-transform shrink-0"
-          aria-label="Mở quản lý kế hoạch, nhập Excel và đồng bộ Google Sheets"
-        >
-          <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
-          </svg>
-          <span>Kế hoạch</span>
         </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="open-auth-btn"
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-700 active:scale-95 transition-transform"
+            aria-label="Mở tài khoản, đồng bộ Cloud và chia sẻ nhóm"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            <span id="auth-btn-label">Đăng nhập</span>
+          </button>
+          <button
+            id="open-sync-btn"
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-700 active:scale-95 transition-transform"
+            aria-label="Mở quản lý kế hoạch, nhập Excel và đồng bộ Google Sheets"
+          >
+            <svg class="w-3.5 h-3.5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+            <span>Dữ liệu</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="readonly-banner" class="is-hidden mt-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+        Chế độ chỉ xem — bạn không thể sửa đổi kế hoạch này.
       </div>
 
       <!-- 3 chỉ số ngân sách cốt lõi -->
@@ -191,7 +213,11 @@
       <section id="view-add" class="is-hidden px-4 pt-3" aria-label="Thêm món phát sinh">
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <h2 class="text-[17px] font-bold text-slate-900">Thêm món phát sinh</h2>
-          <p class="text-[13px] text-slate-500 mt-0.5">Lưu trực tiếp vào máy ngay khi đang đi trong siêu thị.</p>
+          <p class="text-[13px] text-slate-500 mt-0.5">Lưu trực tiếp vào máy và tự động đồng bộ Cloud nếu đã đăng nhập.</p>
+
+          <div id="add-readonly-guard" class="is-hidden mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-medium">
+            Bạn đang ở chế độ Chỉ xem (hoặc kế hoạch đang bị Chủ khóa), nên không thể thêm món mới.
+          </div>
 
           <form id="add-item-form" class="mt-4 space-y-3.5" novalidate>
             <div>
@@ -708,6 +734,97 @@
     </div>
   </div>
 
+  <!-- ==================================================================
+       BOTTOM SHEET 3: Tài khoản, Đồng bộ Cloud, Chuyển kế hoạch & Chia sẻ
+       ================================================================== -->
+  <div id="auth-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="auth-sheet-title">
+    <div id="auth-sheet-panel" class="sheet-panel sheet-safe-bottom px-5">
+      <div class="sheet-handle-zone" aria-hidden="true">
+        <span class="sheet-handle"></span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <h2 id="auth-sheet-title" class="text-[17px] font-bold text-slate-900">Đồng bộ Cloud &amp; Chia sẻ</h2>
+        <button id="auth-close-btn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0" aria-label="Đóng">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Chưa đăng nhập (Guest) -->
+      <div id="auth-guest-wrap" class="space-y-3.5">
+        <div id="auth-invite-banner" class="is-hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3"></div>
+        <p class="text-[13px] text-slate-600 leading-snug">
+          Đăng nhập để đồng bộ lịch sử mua sắm <strong>tức thì (Realtime &lt;1 giây)</strong> giữa nhiều điện thoại, khóa bảo vệ và chia sẻ kế hoạch với người nhà.
+        </p>
+
+        <div class="bg-slate-100 p-1 rounded-xl flex gap-1">
+          <button type="button" data-auth-mode="login" class="flex-1 py-1.5 rounded-lg text-[13px] font-semibold bg-white text-slate-900 shadow-sm">Đăng nhập</button>
+          <button type="button" data-auth-mode="register" class="flex-1 py-1.5 rounded-lg text-[13px] font-medium text-slate-600">Đăng ký</button>
+        </div>
+
+        <form id="auth-form" class="space-y-3" novalidate>
+          <div id="auth-display-name-wrap" class="is-hidden">
+            <label for="auth-display-name" class="block text-[13px] font-semibold text-slate-700 mb-1">Tên hiển thị (VD: Hiếu, Mẹ...)</label>
+            <input id="auth-display-name" type="text" autocomplete="name" placeholder="Tên hiện khi bạn tick Đã mua" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500">
+          </div>
+          <div>
+            <label for="auth-account" class="block text-[13px] font-semibold text-slate-700 mb-1">Email hoặc tên đăng nhập</label>
+            <input id="auth-account" type="text" autocomplete="username" autocapitalize="none" placeholder="VD: hieu@gmail.com hoặc hieu2027" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500">
+          </div>
+          <div>
+            <label for="auth-password" class="block text-[13px] font-semibold text-slate-700 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-red-500">
+          </div>
+          <p id="auth-error-text" class="is-hidden text-[13px] font-medium text-red-700"></p>
+          <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold text-[15px]">Đăng nhập</button>
+        </form>
+      </div>
+
+      <!-- Đã đăng nhập -->
+      <div id="auth-user-wrap" class="is-hidden space-y-3.5">
+        <div class="bg-slate-100 p-1 rounded-xl flex gap-1">
+          <button type="button" data-cloud-tab="plans" class="flex-1 py-1.5 rounded-lg text-[13px] font-semibold bg-white text-slate-900 shadow-sm">Kế hoạch</button>
+          <button type="button" data-cloud-tab="share" class="flex-1 py-1.5 rounded-lg text-[13px] font-medium text-slate-600">Chia sẻ</button>
+          <button type="button" data-cloud-tab="account" class="flex-1 py-1.5 rounded-lg text-[13px] font-medium text-slate-600">Tài khoản</button>
+        </div>
+
+        <div id="cloud-panel-plans" class="space-y-3.5">
+          <div>
+            <p class="text-[13px] font-bold text-slate-800 mb-1.5">Kế hoạch của tôi (Riêng)</p>
+            <div id="cloud-owned-plans" class="space-y-2"></div>
+          </div>
+          <div>
+            <p class="text-[13px] font-bold text-slate-800 mb-1.5">Được chia sẻ với tôi (Chung)</p>
+            <div id="cloud-shared-plans" class="space-y-2"></div>
+          </div>
+          <button id="cloud-new-plan-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-[14px]">
+            + Tạo kế hoạch Cloud mới
+          </button>
+        </div>
+
+        <div id="cloud-panel-share" class="is-hidden">
+          <div id="cloud-share-content"></div>
+        </div>
+
+        <div id="cloud-panel-account" class="is-hidden space-y-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <p id="cloud-account-name" class="text-[16px] font-bold text-slate-900"></p>
+            <p id="cloud-account-email" class="text-[13px] text-slate-500 mt-0.5"></p>
+            <p id="cloud-account-outbox" class="text-xs font-medium text-emerald-700 mt-2"></p>
+          </div>
+          <button id="cloud-sync-now-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-[14px]">
+            Đồng bộ Cloud ngay
+          </button>
+          <button id="cloud-logout-btn" type="button" class="w-full py-2.5 rounded-xl border border-red-300 bg-white text-red-700 font-semibold text-[14px]">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
 
@@ -722,7 +839,9 @@
   <script defer src="./js/services/BudgetCalculator.js"></script>
   <script defer src="./js/services/GoogleSheetsSyncService.js"></script>
   <script defer src="./js/services/ExcelImportExportService.js"></script>
+  <script defer src="./js/services/CloudSyncService.js"></script>
   <script defer src="./js/ui/BottomSheetController.js"></script>
+  <script defer src="./js/ui/AuthSheetController.js"></script>
   <script defer src="./js/ui/UIRenderer.js"></script>
   <script defer src="./js/app.js"></script>
 </body>

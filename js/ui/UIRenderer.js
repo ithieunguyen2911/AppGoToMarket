@@ -19,6 +19,11 @@
       this.headerProgressBar = document.getElementById('hdr-progress-bar');
       this.networkDot = document.getElementById('network-dot');
       this.networkLabel = document.getElementById('network-label');
+      this.authBtnLabel = document.getElementById('auth-btn-label');
+      this.openAuthBtn = document.getElementById('open-auth-btn');
+      this.readonlyBanner = document.getElementById('readonly-banner');
+      this.addReadonlyGuard = document.getElementById('add-readonly-guard');
+      this.addFormEl = document.getElementById('add-item-form');
 
       // Views
       this.views = {
@@ -53,19 +58,66 @@
     }
 
     /**
-     * Cập nhật chỉ báo Online / Offline tinh gọn ở Header.
-     * @param {boolean} isOnline
+     * Cập nhật chỉ báo trạng thái mạng / Cloud / Realtime WebSocket trên Header.
+     * @param {{ isOnline: boolean, user: Object|null, wsConnected: boolean, onlineCount: number, pendingCount: number }} state
      */
-    renderNetworkStatus(isOnline) {
+    renderNetworkStatus(state) {
+      // Hỗ trợ gọi cũ truyền boolean
+      const opts = typeof state === 'boolean'
+        ? { isOnline: state, user: null, wsConnected: false, onlineCount: 0, pendingCount: 0 }
+        : state;
+
+      if (this.authBtnLabel) {
+        if (opts.user) {
+          const shortName = opts.user.displayName.split(/\s+/).slice(-1)[0] || opts.user.displayName;
+          this.authBtnLabel.textContent = shortName.slice(0, 10);
+          this.openAuthBtn?.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
+          this.openAuthBtn?.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+        } else {
+          this.authBtnLabel.textContent = 'Đăng nhập';
+          this.openAuthBtn?.classList.remove('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
+          this.openAuthBtn?.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+        }
+      }
+
       if (!this.networkDot || !this.networkLabel) return;
-      if (isOnline) {
-        this.networkDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        this.networkLabel.textContent = 'Offline sẵn sàng';
-        this.networkLabel.className = 'text-xs text-slate-600 font-medium';
+      if (!opts.isOnline) {
+        this.networkDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+        this.networkLabel.textContent = opts.pendingCount > 0
+          ? `Ngoại tuyến · ${opts.pendingCount} chờ đẩy`
+          : 'Đang ngoại tuyến';
+        this.networkLabel.className = 'text-xs text-amber-700 font-semibold truncate';
+      } else if (opts.user && opts.wsConnected) {
+        this.networkDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        this.networkLabel.textContent = opts.onlineCount > 1
+          ? `Realtime · ${opts.onlineCount} người đang xem`
+          : 'Đã đồng bộ Cloud (Realtime)';
+        this.networkLabel.className = 'text-xs text-emerald-700 font-semibold truncate';
+      } else if (opts.user) {
+        this.networkDot.className = 'w-2 h-2 rounded-full bg-sky-500 shrink-0';
+        this.networkLabel.textContent = opts.pendingCount > 0
+          ? `Đang đồng bộ (${opts.pendingCount})...`
+          : 'Đã đăng nhập Cloud';
+        this.networkLabel.className = 'text-xs text-sky-700 font-medium truncate';
       } else {
-        this.networkDot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        this.networkLabel.textContent = 'Đang ngoại tuyến';
-        this.networkLabel.className = 'text-xs text-amber-700 font-semibold';
+        this.networkDot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        this.networkLabel.textContent = 'Lưu cục bộ · Chưa đồng bộ';
+        this.networkLabel.className = 'text-xs text-slate-600 font-medium truncate';
+      }
+    }
+
+    /**
+     * Hiện/ẩn cảnh báo chỉ xem (khi role là viewer hoặc chủ kế hoạch bật Khóa kế hoạch).
+     * @param {{ canEdit: boolean, reason: string }} info
+     */
+    renderEditPermission({ canEdit, reason }) {
+      if (this.readonlyBanner) {
+        this.readonlyBanner.classList.toggle('is-hidden', canEdit);
+        this.readonlyBanner.textContent = reason || 'Chế độ chỉ xem — bạn không thể sửa đổi kế hoạch này.';
+      }
+      if (this.addReadonlyGuard && this.addFormEl) {
+        this.addReadonlyGuard.classList.toggle('is-hidden', canEdit);
+        this.addFormEl.classList.toggle('is-hidden', !canEdit);
       }
     }
 
@@ -220,8 +272,9 @@
      * Món chưa mua luôn nằm trên, món đã mua gạch ngang + mờ và đẩy xuống cuối.
      * @param {ShoppingItem[]} items Danh sách đã lọc và sắp xếp
      * @param {string} activeFilterDesc Mô tả ngắn bộ lọc hiện tại
+     * @param {boolean} canEdit Quyền chỉnh sửa hiện tại
      */
-    renderItemList(items, activeFilterDesc = '') {
+    renderItemList(items, activeFilterDesc = '', canEdit = true) {
       if (!this.itemListContainer) return;
 
       if (this.listSummaryText) {
@@ -243,7 +296,7 @@
         return;
       }
 
-      this.itemListContainer.innerHTML = items.map((item) => this._renderItemCardHTML(item)).join('');
+      this.itemListContainer.innerHTML = items.map((item) => this._renderItemCardHTML(item, canEdit)).join('');
     }
 
     /**
@@ -258,11 +311,12 @@
     }
 
     /**
-     * Tạo HTML cho 1 thẻ món hàng.
+     * Tạo HTML cho 1 thẻ món hàng (hiển thị boughtByName khi đi chợ nhóm & khóa thao tác nếu chỉ xem).
      * @param {ShoppingItem} item
+     * @param {boolean} canEdit
      * @returns {string}
      */
-    _renderItemCardHTML(item) {
+    _renderItemCardHTML(item, canEdit = true) {
       const bought = item.isBought();
       const effectiveSpent = item.getEffectiveSpent();
       const variance = item.getPriceVariance();
@@ -275,6 +329,18 @@
       const localBadge = item.source === 'local'
         ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold">Tự thêm</span>'
         : '';
+
+      let boughtMeta = '';
+      if (bought && item.boughtByName) {
+        let timeText = '';
+        if (item.boughtAt) {
+          const d = new Date(item.boughtAt);
+          if (!Number.isNaN(d.getTime())) {
+            timeText = ` · ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+          }
+        }
+        boughtMeta = `<div class="mt-0.5 text-[11px] font-medium text-slate-500">${Formatters.escapeHtml(item.boughtByName)} mua${timeText}</div>`;
+      }
 
       let varianceLine = '';
       if (bought) {
@@ -295,6 +361,29 @@
         }
       }
 
+      const actionsHtml = canEdit
+        ? `
+          <div class="mt-1 inline-flex items-center gap-2.5">
+            <button
+              type="button"
+              data-open-sheet="${Formatters.escapeHtml(item.id)}"
+              data-sheet-tab="details"
+              class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2"
+            >
+              Sửa
+            </button>
+            <button
+              type="button"
+              data-open-sheet="${Formatters.escapeHtml(item.id)}"
+              data-sheet-tab="quick"
+              class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2"
+            >
+              ${bought ? 'Sửa giá' : 'Nhập giá'}
+            </button>
+          </div>
+        `
+        : '<div class="mt-1 text-[11px] font-medium text-slate-400">Chỉ xem</div>';
+
       return `
         <article
           class="shopping-card ${bought ? 'is-bought' : ''} p-3 flex items-start gap-2"
@@ -308,8 +397,8 @@
             >#${item.stt || '?'}</span>
             <button
               type="button"
-              class="check-btn -mt-0.5"
-              data-toggle-id="${Formatters.escapeHtml(item.id)}"
+              class="check-btn -mt-0.5 ${canEdit ? '' : 'opacity-60 cursor-not-allowed'}"
+              ${canEdit ? `data-toggle-id="${Formatters.escapeHtml(item.id)}"` : 'disabled'}
               aria-label="${bought ? 'Bỏ đánh dấu đã mua' : 'Đánh dấu đã mua'} món số ${item.stt} ${Formatters.escapeHtml(item.name)}"
               aria-pressed="${bought ? 'true' : 'false'}"
             >
@@ -322,11 +411,9 @@
           </div>
 
           <div
-            class="flex-1 min-w-0 cursor-pointer"
-            data-open-sheet="${Formatters.escapeHtml(item.id)}"
-            role="button"
-            tabindex="0"
-            aria-label="Mở chỉnh sửa ${Formatters.escapeHtml(item.name)}"
+            class="flex-1 min-w-0 ${canEdit ? 'cursor-pointer' : ''}"
+            ${canEdit ? `data-open-sheet="${Formatters.escapeHtml(item.id)}" role="button" tabindex="0"` : ''}
+            aria-label="${canEdit ? 'Mở chỉnh sửa ' : ''}${Formatters.escapeHtml(item.name)}"
           >
             <h3 class="text-[15px] font-semibold leading-snug break-words ${nameClass}">
               ${Formatters.escapeHtml(item.name)}
@@ -348,30 +435,14 @@
                 <span class="mx-1 text-slate-300">×</span>
                 <span>${Formatters.formatVND(item.estPrice)}</span>
                 ${varianceLine ? `<div class="mt-0.5">${varianceLine}</div>` : ''}
+                ${boughtMeta}
               </div>
 
               <div class="text-right shrink-0">
                 <div class="text-[15px] font-bold num-tabular ${bought ? 'text-slate-500' : 'text-red-700'} leading-tight">
                   ${Formatters.formatVND(item.estTotal)}
                 </div>
-                <div class="mt-1 inline-flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    data-open-sheet="${Formatters.escapeHtml(item.id)}"
-                    data-sheet-tab="details"
-                    class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2"
-                  >
-                    Sửa
-                  </button>
-                  <button
-                    type="button"
-                    data-open-sheet="${Formatters.escapeHtml(item.id)}"
-                    data-sheet-tab="quick"
-                    class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2"
-                  >
-                    ${bought ? 'Sửa giá' : 'Nhập giá'}
-                  </button>
-                </div>
+                ${actionsHtml}
               </div>
             </div>
           </div>
